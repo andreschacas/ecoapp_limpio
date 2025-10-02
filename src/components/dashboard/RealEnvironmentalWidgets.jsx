@@ -108,7 +108,9 @@ export const RealCarbonFootprintWidget = ({ projects, onNavigate }) => {
       background: 'linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%)',
       color: 'white',
       borderRadius: 3,
-      boxShadow: '0 4px 20px rgba(76, 175, 80, 0.3)'
+      boxShadow: '0 4px 20px rgba(76, 175, 80, 0.3)',
+      width: '100%',
+      height: '100%'
     }}>
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -195,7 +197,9 @@ export const RealEnergyWidget = ({ projects }) => {
       background: 'linear-gradient(135deg, #2196F3 0%, #1565C0 100%)',
       color: 'white',
       borderRadius: 3,
-      boxShadow: '0 4px 20px rgba(33, 150, 243, 0.3)'
+      boxShadow: '0 4px 20px rgba(33, 150, 243, 0.3)',
+      width: '100%',
+      height: '100%'
     }}>
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -293,7 +297,9 @@ export const RealGreenProjectsWidget = ({ projects }) => {
       background: 'linear-gradient(135deg, #FF9800 0%, #F57C00 100%)',
       color: 'white',
       borderRadius: 3,
-      boxShadow: '0 4px 20px rgba(255, 152, 0, 0.3)'
+      boxShadow: '0 4px 20px rgba(255, 152, 0, 0.3)',
+      width: '100%',
+      height: '100%'
     }}>
       <CardContent>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -387,7 +393,7 @@ export const RealProjectImpactWidget = ({ projects, onNavigate }) => {
   }, [projects]);
 
   return (
-    <Card sx={{ borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+    <Card sx={{ borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', width: '100%', height: '100%' }}>
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Typography variant="h6" sx={{ fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
@@ -534,7 +540,7 @@ export const MetricsCategoryWidget = ({ projects }) => {
   };
 
   return (
-    <Card sx={{ borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+    <Card sx={{ borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', width: '100%', height: '100%' }}>
       <CardContent>
         <Typography variant="h6" sx={{ fontWeight: 600, fontFamily: 'Poppins, sans-serif', mb: 3 }}>
           Métricas por Categoría

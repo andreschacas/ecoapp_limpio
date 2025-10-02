@@ -119,7 +119,7 @@ const CoordinatorMetrics = ({ onNavigate }) => {
       });
     }
 
-    // Crear métricas para el proyecto
+    // Crear métricas para el proyecto con valores iniciales en 0
     const updatedMetricTypes = dataService.getAll('metric_types');
     const projectMetrics = updatedMetricTypes.map(metricType => ({
       project_id: parseInt(selectedProject),
@@ -128,7 +128,7 @@ const CoordinatorMetrics = ({ onNavigate }) => {
       unit: metricType.unit,
       category: metricType.category,
       current_value: 0,
-      target_value: Math.floor(Math.random() * 1000) + 100, // Valor objetivo aleatorio
+      target_value: 0, // El usuario establecerá sus propios objetivos
       created_at: new Date().toISOString()
     }));
 

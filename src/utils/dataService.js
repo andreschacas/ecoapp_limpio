@@ -139,12 +139,12 @@ const INITIAL_DATA = {
   users: [
     {
       id: 1,
-      name: 'Andrea Rodríguez',
-      email: 'admin@eco.com',
-      password: 'admin123',
+      name: 'Administrador',
+      email: 'admin@admin',
+      password: '12345',
       role_id: 1,
       position_id: 1,
-      avatar: 'https://i.pravatar.cc/150?img=1',
+      avatar: null,
       active: true,
       created_at: new Date().toISOString()
     },
@@ -815,42 +815,62 @@ const INITIAL_DATA = {
 // Clase principal para gestión de datos
 class DataService {
   constructor() {
-    this.initializeData();
+    // Verificar si es la primera vez que se carga el sistema
+    const isFirstLoad = !localStorage.getItem('eco_system_initialized');
+    
+    if (isFirstLoad) {
+      // Primera carga: inicializar completamente vacío
+      this.initializeCleanData();
+      localStorage.setItem('eco_system_initialized', 'true');
+    } else {
+      // Cargas posteriores: usar inicialización normal
+      this.initializeData();
+    }
   }
 
   // Inicializar datos si no existen
   initializeData() {
-    Object.keys(INITIAL_DATA).forEach(key => {
+    // Solo inicializar datos básicos del sistema, NO datos de ejemplo
+    const BASIC_DATA = {
+      roles: INITIAL_DATA.roles,
+      positions: INITIAL_DATA.positions,
+      expenseCategories: INITIAL_DATA.expenseCategories,
+      metricTypes: INITIAL_DATA.metricTypes
+    };
+
+    Object.keys(BASIC_DATA).forEach(key => {
       const storageKey = STORAGE_KEYS[key.toUpperCase()] || `eco_${key}`;
       if (!localStorage.getItem(storageKey)) {
-        localStorage.setItem(storageKey, JSON.stringify(INITIAL_DATA[key]));
+        localStorage.setItem(storageKey, JSON.stringify(BASIC_DATA[key]));
       }
     });
-    
-    // Asegurar que las claves de datos adicionales existan
-    if (!localStorage.getItem(STORAGE_KEYS.PROJECT_USERS)) {
-      localStorage.setItem(STORAGE_KEYS.PROJECT_USERS, JSON.stringify(INITIAL_DATA.projectUsers));
+
+    // Inicializar usuarios solo si no existen (mantener solo admin si ya existe)
+    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify([INITIAL_DATA.users[0]])); // Solo el admin
     }
-    if (!localStorage.getItem(STORAGE_KEYS.TASK_ASSIGNMENTS)) {
-      localStorage.setItem(STORAGE_KEYS.TASK_ASSIGNMENTS, JSON.stringify(INITIAL_DATA.taskAssignments));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.METRICS)) {
-      localStorage.setItem(STORAGE_KEYS.METRICS, JSON.stringify(INITIAL_DATA.metrics));
-    }
-    
-    // Inicializar notificaciones de ejemplo
-    try {
-      const notificationService = require('./notificationService').default;
-      notificationService.createSampleNotifications();
-    } catch (error) {
-      // Silencioso - las notificaciones son opcionales
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.COMMENTS)) {
-      localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(INITIAL_DATA.comments));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.ATTACHMENTS)) {
-      localStorage.setItem(STORAGE_KEYS.ATTACHMENTS, JSON.stringify(INITIAL_DATA.attachments));
-    }
+
+    // Inicializar arrays vacíos para datos dinámicos
+    const EMPTY_ARRAYS = {
+      projects: [],
+      tasks: [],
+      metrics: [],
+      projectUsers: [],
+      taskAssignments: [],
+      comments: [],
+      attachments: [],
+      budgets: [],
+      expenses: [],
+      financialReports: [],
+      resourceAllocations: []
+    };
+
+    Object.keys(EMPTY_ARRAYS).forEach(key => {
+      const storageKey = STORAGE_KEYS[key.toUpperCase()] || `eco_${key}`;
+      if (!localStorage.getItem(storageKey)) {
+        localStorage.setItem(storageKey, JSON.stringify(EMPTY_ARRAYS[key]));
+      }
+    });
   }
 
   // Métodos genéricos para CRUD
@@ -1707,6 +1727,110 @@ class DataService {
     });
     
     return byCategory;
+  }
+
+  // Método para limpiar completamente el sistema
+  clearAllData() {
+    try {
+      console.log('🧹 Limpiando completamente el sistema...');
+      
+      // Limpiar todas las claves de localStorage relacionadas con el sistema
+      Object.values(STORAGE_KEYS).forEach(key => {
+        localStorage.removeItem(key);
+      });
+      
+      // Limpiar claves adicionales que puedan existir
+      const additionalKeys = [
+        'kanban-data', 'kanban_notifications', 'eco_user', 'eco_system_initialized'
+      ];
+      additionalKeys.forEach(key => {
+        localStorage.removeItem(key);
+      });
+      
+      // Reinicializar el sistema con datos mínimos (solo administrador)
+      this.initializeCleanData();
+      
+      console.log('✅ Sistema completamente limpiado y reinicializado.');
+      return true;
+    } catch (error) {
+      console.error('❌ Error al limpiar el sistema:', error);
+      return false;
+    }
+  }
+
+  // Inicializar datos mínimos (solo administrador)
+  initializeCleanData() {
+    // Datos mínimos para un sistema limpio
+    const CLEAN_DATA = {
+      roles: [
+        { id: 1, name: 'Administrador', permissions: ['all'] },
+        { id: 2, name: 'Coordinador', permissions: ['manage_projects', 'manage_tasks', 'view_metrics'] },
+        { id: 3, name: 'Participante', permissions: ['view_tasks', 'update_task_status'] }
+      ],
+      
+      positions: [
+        { id: 1, name: 'Director Ejecutivo' },
+        { id: 2, name: 'Coordinador de Proyectos' },
+        { id: 3, name: 'Especialista en Energía' },
+        { id: 4, name: 'Analista Ambiental' },
+        { id: 5, name: 'Investigador' },
+        { id: 6, name: 'Consultor' }
+      ],
+
+      expenseCategories: [
+        { id: 1, name: 'Equipos de Medición', icon: '📊', color: '#2196f3' },
+        { id: 2, name: 'Materiales Sustentables', icon: '🌱', color: '#4caf50' },
+        { id: 3, name: 'Certificaciones Ambientales', icon: '🏆', color: '#ff9800' },
+        { id: 4, name: 'Consultoría Especializada', icon: '👥', color: '#9c27b0' },
+        { id: 5, name: 'Transporte Ecológico', icon: '🚗', color: '#00bcd4' },
+        { id: 6, name: 'Energía Renovable', icon: '⚡', color: '#ffeb3b' },
+        { id: 7, name: 'Análisis de Laboratorio', icon: '🧪', color: '#e91e63' },
+        { id: 8, name: 'Sensores IoT', icon: '📡', color: '#795548' },
+        { id: 9, name: 'Capacitación', icon: '🎓', color: '#607d8b' },
+        { id: 10, name: 'Otros', icon: '📦', color: '#9e9e9e' }
+      ],
+
+      // Solo el usuario administrador
+      users: [
+        {
+          id: 1,
+          name: 'Administrador',
+          email: 'admin@admin',
+          password: '12345',
+          role_id: 1,
+          position_id: 1,
+          avatar: null,
+          active: true,
+          created_at: new Date().toISOString()
+        }
+      ],
+
+      // Arrays vacíos para datos que se crearán dinámicamente
+      projects: [],
+      tasks: [],
+      metrics: [],
+      projectUsers: [],
+      taskAssignments: [],
+      comments: [],
+      attachments: [],
+      budgets: [],
+      expenses: [],
+      financialReports: [],
+      resourceAllocations: [],
+      metricTypes: [
+        { id: 1, name: 'Emisiones CO2', unit: 'toneladas', category: 'Carbono' },
+        { id: 2, name: 'Consumo Energético', unit: 'kWh', category: 'Energía' },
+        { id: 3, name: 'Consumo de Agua', unit: 'litros', category: 'Agua' },
+        { id: 4, name: 'Residuos Generados', unit: 'kg', category: 'Residuos' },
+        { id: 5, name: 'Área Verde', unit: 'm²', category: 'Biodiversidad' }
+      ]
+    };
+
+    // Guardar solo los datos mínimos
+    Object.keys(CLEAN_DATA).forEach(key => {
+      const storageKey = STORAGE_KEYS[key.toUpperCase()] || `eco_${key}`;
+      localStorage.setItem(storageKey, JSON.stringify(CLEAN_DATA[key]));
+    });
   }
 }
 

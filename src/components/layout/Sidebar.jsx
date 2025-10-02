@@ -46,19 +46,19 @@ const Sidebar = ({ onNavigate, current, user: userProp, onCalendarNavigation, on
     switch (user.role) {
       case 'Administrador':
         return [
-          { label: 'Dashboard', icon: <HomeIcon />, key: 'admin-dashboard' },
+          { label: 'Inicio', icon: <HomeIcon />, key: 'admin-dashboard' },
           { label: 'Gestión de Proyectos', icon: <FolderOpenIcon />, key: 'admin-projects' },
           { label: 'Gestión de Usuarios', icon: <GroupIcon />, key: 'admin-users' },
-          { label: 'Tareas (Kanban)', icon: <AssignmentIcon />, key: 'admin-kanban' },
+          { label: 'Tareas', icon: <AssignmentIcon />, key: 'admin-kanban' },
           { label: 'Calendario', icon: <CalendarMonthIcon />, key: 'calendar' },
           ...baseItems
         ];
       
       case 'Coordinador':
         return [
-          { label: 'Dashboard', icon: <HomeIcon />, key: 'coordinator-dashboard' },
+          { label: 'Inicio', icon: <HomeIcon />, key: 'coordinator-dashboard' },
           { label: 'Mis Proyectos', icon: <FolderOpenIcon />, key: 'coordinator-projects' },
-          { label: 'Tareas (Kanban)', icon: <AssignmentIcon />, key: 'coordinator-kanban' },
+          { label: 'Tareas', icon: <AssignmentIcon />, key: 'coordinator-kanban' },
           { label: 'Calendario', icon: <CalendarMonthIcon />, key: 'calendar' },
           { label: 'Métricas', icon: <BarChartIcon />, key: 'coordinator-metrics' },
           { label: 'Participantes', icon: <GroupIcon />, key: 'coordinator-participants' },
@@ -67,8 +67,8 @@ const Sidebar = ({ onNavigate, current, user: userProp, onCalendarNavigation, on
       
       case 'Participante':
         return [
-          { label: 'Dashboard', icon: <HomeIcon />, key: 'participant-dashboard' },
-          { label: 'Mis Tareas (Kanban)', icon: <AssignmentIcon />, key: 'participant-kanban' },
+          { label: 'Inicio', icon: <HomeIcon />, key: 'participant-dashboard' },
+          { label: 'Mis Tareas', icon: <AssignmentIcon />, key: 'participant-kanban' },
           { label: 'Mis Proyectos', icon: <FolderOpenIcon />, key: 'participant-projects' },
           { label: 'Calendario', icon: <CalendarMonthIcon />, key: 'calendar' },
           ...baseItems

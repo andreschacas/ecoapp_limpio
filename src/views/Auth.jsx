@@ -19,6 +19,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import Divider from '@mui/material/Divider';
 import logo from '../assets/eco-logo-pro.png';
 import { useAuth } from '../context/auth/AuthContext';
+import dataService from '../utils/dataService';
 
 const GREEN = '#2AAC26';
 
@@ -110,65 +111,250 @@ const Auth = () => {
     }
   };
 
+  // Función para limpiar el localStorage
+  const handleClearStorage = () => {
+    try {
+      // Limpiar completamente el localStorage
+      const keysToRemove = [
+        'eco_users', 'eco_projects', 'eco_tasks', 'eco_metrics', 'eco_roles', 
+        'eco_positions', 'eco_project_users', 'eco_task_assignments', 
+        'eco_metric_types', 'eco_metric_history', 'eco_comments', 
+        'eco_attachments', 'eco_project_files', 'eco_budgets', 'eco_expenses', 
+        'eco_financial_reports', 'eco_resource_allocations', 'eco_expense_categories',
+        'kanban-data', 'kanban_notifications', 'eco_user', 'eco_system_initialized'
+      ];
+      
+      keysToRemove.forEach(key => {
+        localStorage.removeItem(key);
+      });
+      
+      // Reinicializar con datos mínimos
+      dataService.clearAllData();
+      
+      setError('');
+      alert('✅ Sistema completamente limpiado. Recarga la página para aplicar los cambios.');
+      
+      // Recargar la página después de un breve delay
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    } catch (error) {
+      setError('Error al limpiar el sistema');
+    }
+  };
+
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', fontFamily: 'Poppins, sans-serif' }}>
-      {/* Panel izquierdo */}
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 4, bgcolor: '#f8f9fa' }}>
-        <Box sx={{ width: '100%', maxWidth: 420 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-            <img src={logo} alt="Logo" style={{ width: 32, height: 32, marginRight: 10 }} />
-            <span style={{ fontFamily: 'Poppins, sans-serif', fontSize: 22, letterSpacing: 0.5 }}>
-              <span style={{ fontWeight: 700, color: '#121212' }}>Green</span>
-              <span style={{ fontWeight: 700, color: '#121212' }}>Tech</span>
-            </span>
+    <Box sx={{ 
+      display: 'flex', 
+      minHeight: '100vh', 
+      fontFamily: 'Poppins, sans-serif'
+    }}>
+      {/* Panel izquierdo - Verde con mensaje de bienvenida */}
+      <Box sx={{ 
+        flex: 1, 
+        background: `linear-gradient(135deg, ${GREEN} 0%, #1f9a1f 100%)`,
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        px: 6
+      }}>
+        <Box sx={{ 
+          position: 'relative', 
+          zIndex: 2, 
+          textAlign: 'center', 
+          color: '#fff', 
+          px: 6,
+          py: 8,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100%',
+          width: '100%'
+        }}>
+          {/* Logo más grande */}
+          <Box sx={{ mb: 8 }}>
+            <img src={logo} alt="GreenTech" style={{ width: 80, height: 80, filter: 'brightness(0) invert(1)' }} />
           </Box>
-          <Paper elevation={0} sx={{ p: 4, borderRadius: 4, boxShadow: '0 4px 20px rgba(0,0,0,0.08)', bgcolor: '#fff' }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
-              <Box sx={{ width: 56, height: 56, borderRadius: '50%', bgcolor: '#e8f5e9', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-                <svg width="28" height="28" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" stroke={GREEN} strokeWidth="2"/><path d="M4 20c0-2.21 3.58-4 8-4s8 1.79 8 4" stroke={GREEN} strokeWidth="2"/></svg>
-              </Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, fontFamily: 'Poppins, sans-serif' }}>
-                {isRegisterMode ? 'Crear cuenta' : 'Inicia sesión'}
-              </Typography>
-              <Typography variant="body2" sx={{ color: '#888', mb: 2, fontFamily: 'Poppins, sans-serif' }}>
-                {isRegisterMode ? 'Completa los datos para registrarte.' : 'Ingresa tus datos para ingresar.'}
-              </Typography>
-            </Box>
+
+          {/* Título principal más grande */}
+          <Typography variant="h1" sx={{ 
+            fontWeight: 800, 
+            mb: 3, 
+            fontFamily: 'Poppins, sans-serif',
+            fontSize: { xs: '3.5rem', md: '4.5rem' },
+            letterSpacing: '-0.02em',
+            lineHeight: 1.1,
+            textAlign: 'center'
+          }}>
+            GreenTech
+          </Typography>
+          
+          {/* Subtítulo */}
+          <Typography variant="h4" sx={{ 
+            fontWeight: 300, 
+            mb: 8, 
+            fontFamily: 'Poppins, sans-serif',
+            fontSize: { xs: '1.4rem', md: '1.6rem' },
+            letterSpacing: '0.02em',
+            textAlign: 'center',
+            opacity: 0.9
+          }}>
+            Gestión sostenible
+          </Typography>
+          
+          {/* Descripción centrada */}
+          <Typography variant="body1" sx={{ 
+            fontWeight: 400, 
+            opacity: 0.8, 
+            fontFamily: 'Poppins, sans-serif',
+            fontSize: { xs: '1.1rem', md: '1.2rem' },
+            lineHeight: 1.6,
+            textAlign: 'center',
+            maxWidth: '450px',
+            mx: 'auto'
+          }}>
+            Plataforma integral para la gestión de proyectos ecológicos y sostenibles.
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* Panel derecho - Formulario blanco */}
+      <Box sx={{ 
+        flex: 1, 
+        display: 'flex', 
+        flexDirection: 'column', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        px: 6, 
+        bgcolor: '#fff',
+        position: 'relative'
+      }}>
+        {/* Elementos decorativos - Círculos más grandes */}
+        <Box sx={{
+          position: 'absolute',
+          top: '20px',
+          right: '20px',
+          width: '200px',
+          height: '200px',
+          borderRadius: '50%',
+          bgcolor: '#2AAC26',
+          opacity: 0.08,
+          zIndex: 1
+        }} />
+        <Box sx={{
+          position: 'absolute',
+          top: '80px',
+          right: '80px',
+          width: '150px',
+          height: '150px',
+          borderRadius: '50%',
+          bgcolor: '#2AAC26',
+          opacity: 0.12,
+          zIndex: 1
+        }} />
+        <Box sx={{
+          position: 'absolute',
+          top: '140px',
+          right: '140px',
+          width: '100px',
+          height: '100px',
+          borderRadius: '50%',
+          bgcolor: '#2AAC26',
+          opacity: 0.15,
+          zIndex: 1
+        }} />
+
+        {/* Card gris de fondo */}
+        <Box sx={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '90%',
+          height: '80%',
+          bgcolor: '#f8f9fa',
+          borderRadius: '16px',
+          zIndex: 1,
+          opacity: 0.3
+        }} />
+
+        <Box sx={{ width: '100%', maxWidth: 500, position: 'relative', zIndex: 2 }}>
+          <Typography variant="h4" sx={{ 
+            fontWeight: 800, 
+            mb: 1, 
+            fontFamily: 'Poppins, sans-serif',
+            color: '#333',
+            textAlign: 'center',
+            fontSize: { xs: '1.8rem', md: '2.2rem' },
+            letterSpacing: '0.01em'
+          }}>
+            {isRegisterMode ? 'Registrarse' : 'Iniciar Sesión'}
+          </Typography>
+          
+          <Typography variant="body2" sx={{ 
+            color: '#666', 
+            mb: 4, 
+            fontFamily: 'Poppins, sans-serif',
+            textAlign: 'center',
+            fontSize: '1rem',
+            lineHeight: 1.6,
+            maxWidth: '450px',
+            mx: 'auto'
+          }}>
+            {isRegisterMode 
+              ? 'Completa el formulario para unirte como uno de nuestros miembros en GreenTech.' 
+              : 'Ingresa tus credenciales para acceder al sistema.'
+            }
+          </Typography>
             {!isRegisterMode && (
               <>
                 <Button 
                   fullWidth 
                   variant="outlined" 
-                  sx={{ mb: 1, textTransform: 'none', borderColor: '#e0e0e0', color: '#222', fontWeight: 600, fontFamily: 'Poppins, sans-serif', '&:hover': { borderColor: GREEN, bgcolor: '#e8f5e9' } }} 
-                  onClick={() => handleDemoLogin('admin@eco.com', 'admin123')}
+                sx={{ 
+                  mb: 1, 
+                  textTransform: 'none', 
+                  borderColor: '#e0e0e0', 
+                  color: '#222', 
+                  fontWeight: 600, 
+                  fontFamily: 'Poppins, sans-serif', 
+                  borderRadius: '8px',
+                  height: '48px',
+                  '&:hover': { borderColor: GREEN, bgcolor: '#e8f5e9' } 
+                }} 
+                onClick={() => handleDemoLogin('admin@admin', '12345')}
                   disabled={loading}
                 >
-                  Demo Administrador
+                Acceso Administrador
                 </Button>
                 <Button 
                   fullWidth 
                   variant="outlined" 
-                  sx={{ mb: 1, textTransform: 'none', borderColor: '#e0e0e0', color: '#222', fontWeight: 600, fontFamily: 'Poppins, sans-serif', '&:hover': { borderColor: GREEN, bgcolor: '#e8f5e9' } }} 
-                  onClick={() => handleDemoLogin('coordinator@eco.com', 'coord123')}
+                sx={{ 
+                  mb: 2, 
+                  textTransform: 'none', 
+                  borderColor: '#ff9800', 
+                  color: '#ff9800', 
+                  fontWeight: 600, 
+                  fontFamily: 'Poppins, sans-serif', 
+                  borderRadius: '8px',
+                  height: '48px',
+                  '&:hover': { borderColor: '#f57c00', bgcolor: '#fff3e0' } 
+                }} 
+                onClick={handleClearStorage}
                   disabled={loading}
                 >
-                  Demo Coordinador
-                </Button>
-                <Button 
-                  fullWidth 
-                  variant="outlined" 
-                  sx={{ mb: 2, textTransform: 'none', borderColor: '#e0e0e0', color: '#222', fontWeight: 600, fontFamily: 'Poppins, sans-serif', '&:hover': { borderColor: GREEN, bgcolor: '#e8f5e9' } }} 
-                  onClick={() => handleDemoLogin('participant@eco.com', 'part123')}
-                  disabled={loading}
-                >
-                  Demo Participante
+                🧹 Limpiar Sistema
                 </Button>
                 <Divider sx={{ my: 2, color: '#e0e0e0' }}>o</Divider>
               </>
             )}
             
             {error && (
-              <Alert severity="error" sx={{ mb: 2, fontFamily: 'Poppins, sans-serif' }}>
+            <Alert severity="error" sx={{ mb: 2, fontFamily: 'Poppins, sans-serif', borderRadius: '8px' }}>
                 {error}
               </Alert>
             )}
@@ -179,10 +365,24 @@ const Auth = () => {
                   <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
                     <TextField
                       fullWidth
-                      label="Nombre"
+                    placeholder="Nombre completo"
                       variant="outlined"
-                      size="small"
-                      sx={{ fontFamily: 'Poppins, sans-serif' }}
+                    sx={{ 
+                      fontFamily: 'Poppins, sans-serif',
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
+                        height: '48px',
+                        '& fieldset': {
+                          borderColor: '#e0e0e0',
+                        },
+                        '&:hover fieldset': {
+                          borderColor: '#2AAC26',
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: '#2AAC26',
+                        },
+                      }
+                    }}
                       value={firstName}
                       onChange={e => setFirstName(e.target.value)}
                       disabled={loading}
@@ -191,10 +391,24 @@ const Auth = () => {
                     />
                     <TextField
                       fullWidth
-                      label="Apellido"
+                    placeholder="Apellido"
                       variant="outlined"
-                      size="small"
-                      sx={{ fontFamily: 'Poppins, sans-serif' }}
+                    sx={{ 
+                      fontFamily: 'Poppins, sans-serif',
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
+                        height: '48px',
+                        '& fieldset': {
+                          borderColor: '#e0e0e0',
+                        },
+                        '&:hover fieldset': {
+                          borderColor: '#2AAC26',
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: '#2AAC26',
+                        },
+                      }
+                    }}
                       value={lastName}
                       onChange={e => setLastName(e.target.value)}
                       disabled={loading}
@@ -202,27 +416,55 @@ const Auth = () => {
                       InputProps={{ style: { fontFamily: 'Poppins, sans-serif' } }}
                     />
                   </Box>
-                  <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                    <InputLabel>Rol</InputLabel>
+                <FormControl fullWidth sx={{ mb: 2 }}>
+                  <InputLabel sx={{ fontFamily: 'Poppins, sans-serif' }}>Rol</InputLabel>
                     <Select
                       value={role}
                       onChange={e => setRole(e.target.value)}
                       label="Rol"
-                      sx={{ fontFamily: 'Poppins, sans-serif' }}
-                    >
-                      <MenuItem value="participante">Participante</MenuItem>
-                      <MenuItem value="coordinador">Coordinador</MenuItem>
-                      <MenuItem value="administrador">Administrador</MenuItem>
+                    sx={{ 
+                      fontFamily: 'Poppins, sans-serif',
+                      borderRadius: '8px',
+                      height: '48px',
+                      '& fieldset': {
+                        borderColor: '#e0e0e0',
+                      },
+                      '&:hover fieldset': {
+                        borderColor: '#2AAC26',
+                      },
+                      '&.Mui-focused fieldset': {
+                        borderColor: '#2AAC26',
+                      },
+                    }}
+                  >
+                    <MenuItem value="participante" sx={{ fontFamily: 'Poppins, sans-serif' }}>Participante</MenuItem>
+                    <MenuItem value="coordinador" sx={{ fontFamily: 'Poppins, sans-serif' }}>Coordinador</MenuItem>
+                    <MenuItem value="administrador" sx={{ fontFamily: 'Poppins, sans-serif' }}>Administrador</MenuItem>
                     </Select>
                   </FormControl>
                 </>
               )}
               <TextField
                 fullWidth
-                label="Correo electrónico"
+              placeholder={isRegisterMode ? "Dirección de correo electrónico" : "Correo electrónico"}
                 variant="outlined"
-                size="small"
-                sx={{ mb: 2, fontFamily: 'Poppins, sans-serif' }}
+              sx={{ 
+                mb: 2, 
+                fontFamily: 'Poppins, sans-serif',
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: '8px',
+                  height: '48px',
+                  '& fieldset': {
+                    borderColor: '#e0e0e0',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: '#2AAC26',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#2AAC26',
+                  },
+                }
+              }}
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 disabled={loading}
@@ -231,11 +473,26 @@ const Auth = () => {
               />
               <TextField
                 fullWidth
-                label="Contraseña"
+              placeholder="Contraseña"
                 variant="outlined"
-                size="small"
                 type={showPassword ? 'text' : 'password'}
-                sx={{ mb: isRegisterMode ? 2 : 1, fontFamily: 'Poppins, sans-serif' }}
+              sx={{ 
+                mb: isRegisterMode ? 2 : 1, 
+                fontFamily: 'Poppins, sans-serif',
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: '8px',
+                  height: '48px',
+                  '& fieldset': {
+                    borderColor: '#e0e0e0',
+                  },
+                  '&:hover fieldset': {
+                    borderColor: '#2AAC26',
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#2AAC26',
+                  },
+                }
+              }}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 disabled={loading}
@@ -248,6 +505,7 @@ const Auth = () => {
                         edge="end" 
                         size="small"
                         disabled={loading}
+                      sx={{ color: '#666' }}
                       >
                         {showPassword ? <VisibilityOff /> : <Visibility />}
                       </IconButton>
@@ -259,11 +517,26 @@ const Auth = () => {
               {isRegisterMode && (
                 <TextField
                   fullWidth
-                  label="Confirmar contraseña"
+                placeholder="Confirmar contraseña"
                   variant="outlined"
-                  size="small"
                   type={showConfirmPassword ? 'text' : 'password'}
-                  sx={{ mb: 1, fontFamily: 'Poppins, sans-serif' }}
+                sx={{ 
+                  mb: 1, 
+                  fontFamily: 'Poppins, sans-serif',
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '8px',
+                    height: '48px',
+                    '& fieldset': {
+                      borderColor: '#e0e0e0',
+                    },
+                    '&:hover fieldset': {
+                      borderColor: '#2AAC26',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: '#2AAC26',
+                    },
+                  }
+                }}
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
                   disabled={loading}
@@ -276,6 +549,7 @@ const Auth = () => {
                           edge="end" 
                           size="small"
                           disabled={loading}
+                        sx={{ color: '#666' }}
                         >
                           {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
                         </IconButton>
@@ -306,52 +580,19 @@ const Auth = () => {
                   fontWeight: 600, 
                   fontFamily: 'Poppins, sans-serif', 
                   textTransform: 'none', 
-                  borderRadius: 2, 
+                borderRadius: '8px', 
                   boxShadow: 'none', 
-                  height: 40, 
+                height: '48px', 
                   mb: isRegisterMode ? 1 : 0,
+                fontSize: '1rem',
                   ':hover': { bgcolor: '#1f9a1f' },
                   ':disabled': { bgcolor: '#ccc' }
                 }} 
                 disabled={loading}
               >
-                {loading ? <CircularProgress size={20} color="inherit" /> : (isRegisterMode ? 'Crear cuenta' : 'Ingresar')}
+              {loading ? <CircularProgress size={20} color="inherit" /> : (isRegisterMode ? 'Registrarse' : 'Iniciar Sesión')}
               </Button>
               
-               {!isRegisterMode && (
-                 <Box sx={{ textAlign: 'center', mt: 2 }}>
-                   <Typography variant="body2" sx={{ color: '#666', fontFamily: 'Poppins, sans-serif' }}>
-                     ¿No tienes cuenta?{' '}
-                     <Button 
-                       variant="text" 
-                       onClick={() => {
-                         setIsRegisterMode(true);
-                         setError('');
-                         // Limpiar campos
-                         setEmail('');
-                         setPassword('');
-                         setFirstName('');
-                         setLastName('');
-                         setConfirmPassword('');
-                         setRole('participante');
-                       }}
-                       sx={{ 
-                         color: GREEN, 
-                         fontWeight: 600, 
-                         fontFamily: 'Poppins, sans-serif', 
-                         textTransform: 'none', 
-                         p: 0,
-                         minWidth: 'auto',
-                         fontSize: '0.875rem',
-                         ':hover': { bgcolor: 'transparent', textDecoration: 'underline' }
-                       }} 
-                       disabled={loading}
-                     >
-                       Regístrate
-                     </Button>
-                   </Typography>
-                 </Box>
-               )}
               
                {isRegisterMode && (
                  <Box sx={{ textAlign: 'center', mt: 2 }}>
@@ -388,40 +629,6 @@ const Auth = () => {
                  </Box>
                )}
             </form>
-          </Paper>
-        </Box>
-      </Box>
-      {/* Panel derecho con imagen de fondo */}
-      <Box sx={{ 
-        flex: 1, 
-        minHeight: '100vh', 
-        background: `linear-gradient(135deg, ${GREEN} 0%, #1f9a1f 100%)`,
-        backgroundImage: 'url(https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2071&q=80)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundBlendMode: 'overlay',
-        position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: `linear-gradient(135deg, ${GREEN}cc 0%, #1f9a1fcc 100%)`,
-          zIndex: 1
-        }
-      }}>
-        <Box sx={{ position: 'relative', zIndex: 2, textAlign: 'center', color: '#fff', px: 4 }}>
-          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontFamily: 'Poppins, sans-serif' }}>
-            Bienvenido a <span style={{ color: '#fff' }}>Green</span><span style={{ color: '#fff' }}>Tech</span>
-          </Typography>
-          <Typography variant="h6" sx={{ fontWeight: 400, opacity: 0.9, fontFamily: 'Poppins, sans-serif' }}>
-            Gestiona tus proyectos sostenibles de manera eficiente
-          </Typography>
         </Box>
       </Box>
     </Box>

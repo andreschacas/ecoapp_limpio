@@ -97,6 +97,7 @@ const ProjectDetail = ({ project, onNavigate }) => {
 
       // Cargar métricas
       const projectMetrics = dataService.getProjectMetrics(currentProject.id);
+      // Si no hay métricas y el usuario es admin, mostrar placeholders y CTA
       setMetrics(projectMetrics);
 
       // Cargar comentarios
@@ -126,6 +127,69 @@ const ProjectDetail = ({ project, onNavigate }) => {
       case 'Cancelado': return '#757575';
       default: return '#757575';
     }
+  };
+
+  // Crear métricas por defecto para el proyecto actual (valores en 0)
+  const createDefaultMetrics = () => {
+    try {
+      if (!currentProject?.id) return;
+
+      // Asegurar tipos de métricas
+      const existingTypes = dataService.getAll('metric_types') || [];
+      if (existingTypes.length === 0) {
+        const defaultTypes = [
+          { id: 1, name: 'Reducción de Emisiones CO2', unit: 'kg CO2', category: 'Carbono' },
+          { id: 2, name: 'Eficiencia Energética', unit: 'kWh', category: 'Energía' },
+          { id: 3, name: 'Presupuesto Utilizado', unit: '€', category: 'Finanzas' },
+          { id: 4, name: 'Progreso del Proyecto', unit: '%', category: 'Progreso' }
+        ];
+        defaultTypes.forEach(t => dataService.create('metric_types', t));
+      }
+
+      const metricTypes = dataService.getAll('metric_types');
+
+      const metricsToCreate = metricTypes
+        .filter(t => ['Reducción de Emisiones CO2', 'Eficiencia Energética', 'Presupuesto Utilizado', 'Progreso del Proyecto'].includes(t.name))
+        .map(t => ({
+          project_id: parseInt(currentProject.id),
+          metric_type_id: t.id,
+          name: t.name,
+          unit: t.unit,
+          category: t.category,
+          current_value: 0,
+          target_value: t.name === 'Progreso del Proyecto' ? 100 : 0,
+          created_at: new Date().toISOString()
+        }));
+
+      metricsToCreate.forEach(m => dataService.create('metrics', m));
+      showSnackbar('Métricas creadas', 'success');
+      loadProjectData();
+    } catch (error) {
+      showSnackbar('Error al crear métricas', 'error');
+    }
+  };
+
+  const handleDeleteMetric = (metricId) => {
+    try {
+      const allMetrics = dataService.getAll('metrics');
+      const updated = allMetrics.filter(m => m.id !== metricId);
+      dataService.saveAll('metrics', updated);
+      showSnackbar('Métrica eliminada', 'success');
+      loadProjectData();
+    } catch (error) {
+      showSnackbar('Error al eliminar métrica', 'error');
+    }
+  };
+
+  // Acciones sobre placeholders (sin métricas reales aún)
+  const handlePlaceholderModify = (metricName) => {
+    // Redirigir a crear métricas si aún no existen
+    createDefaultMetrics();
+  };
+
+  const handlePlaceholderDelete = (metricName) => {
+    // Si no hay métricas reales, no hay nada que borrar; mostrar guidance
+    showSnackbar('Primero crea las métricas para poder borrarlas', 'info');
   };
 
 
@@ -185,7 +249,12 @@ const ProjectDetail = ({ project, onNavigate }) => {
         return;
       }
 
-      dataService.updateMetricValue(editingMetric.id, parseFloat(metricForm.value));
+      const id = editingMetric?.id;
+      if (!id) {
+        showSnackbar('Métrica no válida', 'error');
+        return;
+      }
+      dataService.updateMetricValue(id, parseFloat(metricForm.value));
       showSnackbar('Métrica actualizada exitosamente', 'success');
       loadProjectData();
       setOpenMetricDialog(false);
@@ -577,13 +646,29 @@ const ProjectDetail = ({ project, onNavigate }) => {
         {/* Metrics Tab */}
         <TabPanel value={activeTab} index={2}>
           <CardContent>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, fontFamily: 'Poppins, sans-serif' }}>
-              Métricas del Proyecto
-            </Typography>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
+                Métricas del Proyecto
+              </Typography>
+              {metrics.length === 0 && (user?.role === 'Administrador' || user?.role === 'Coordinador') && (
+                <Button
+                  variant="contained"
+                  onClick={createDefaultMetrics}
+                  sx={{ bgcolor: GREEN, textTransform: 'none', fontFamily: 'Poppins, sans-serif', '&:hover': { bgcolor: '#1f9a1f' } }}
+                >
+                  Crear Métricas
+                </Button>
+              )}
+            </Box>
 
             <Grid container spacing={3}>
-              {metrics.map((metric) => (
-                <Grid item size={{ xs: 12, sm: 6, md: 4 }} key={metric.id}>
+              {(metrics.length > 0 ? metrics : [
+                { id: 'm1', name: 'Reducción de Emisiones CO2', unit: 'kg CO2', target_value: 0, current_value: 0, isPlaceholder: true },
+                { id: 'm2', name: 'Eficiencia Energética', unit: 'kWh', target_value: 0, current_value: 0, isPlaceholder: true },
+                { id: 'm3', name: 'Presupuesto Utilizado', unit: '€', target_value: 0, current_value: 0, isPlaceholder: true },
+                { id: 'm4', name: 'Progreso del Proyecto', unit: '%', target_value: 100, current_value: 0, isPlaceholder: true }
+              ]).map((metric) => (
+                <Grid item xs={12} sm={6} md={3} key={metric.id}>
                   <Card sx={{ border: '1px solid #e0e0e0', borderRadius: 2 }}>
                     <CardContent>
                       <Typography variant="h6" sx={{ fontWeight: 600, color: GREEN, fontFamily: 'Poppins, sans-serif' }}>
@@ -596,19 +681,34 @@ const ProjectDetail = ({ project, onNavigate }) => {
                         Meta: {metric.target_value} {metric.unit}
                       </Typography>
                       {(user?.role === 'Administrador' || user?.role === 'Coordinador') && (
-                      <Button
-                        variant="outlined"
-                        size="small"
-                        onClick={() => handleUpdateMetric(metric)}
-                        sx={{
-                          borderColor: GREEN,
-                          color: GREEN,
-                          textTransform: 'none',
-                          fontFamily: 'Poppins, sans-serif'
-                        }}
-                      >
-                        Actualizar Valor
-                      </Button>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
+                          <Button
+                            variant="contained"
+                            size="small"
+                            onClick={() => metric.isPlaceholder ? handlePlaceholderModify(metric.name) : handleUpdateMetric(metric)}
+                            sx={{
+                              bgcolor: GREEN,
+                              color: '#fff',
+                              textTransform: 'none',
+                              fontFamily: 'Poppins, sans-serif',
+                              '&:hover': { bgcolor: '#1f9a1f' }
+                            }}
+                          >
+                            Modificar
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={() => metric.isPlaceholder ? handlePlaceholderDelete(metric.name) : handleDeleteMetric(metric.id)}
+                            sx={{
+                              borderColor: '#f44336',
+                              color: '#f44336',
+                              textTransform: 'none'
+                            }}
+                          >
+                            Borrar
+                          </Button>
+                        </Box>
                       )}
                     </CardContent>
                   </Card>
@@ -616,14 +716,24 @@ const ProjectDetail = ({ project, onNavigate }) => {
               ))}
             </Grid>
 
-            {metrics.length === 0 && (
+            {metrics.length === 0 && (user?.role === 'Administrador') && (
               <Box sx={{ textAlign: 'center', py: 4 }}>
-                <Typography variant="body1" sx={{ color: '#666', fontFamily: 'Poppins, sans-serif' }}>
-                  No hay métricas configuradas
+                <Typography variant="body1" sx={{ color: '#666', fontFamily: 'Poppins, sans-serif', mb: 1 }}>
+                  No hay métricas configuradas para este proyecto
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#999', fontFamily: 'Poppins, sans-serif' }}>
-                  Las métricas son configuradas por el administrador
-                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={createDefaultMetrics}
+                  sx={{
+                    mt: 1,
+                    bgcolor: GREEN,
+                    textTransform: 'none',
+                    fontFamily: 'Poppins, sans-serif',
+                    '&:hover': { bgcolor: '#1f9a1f' }
+                  }}
+                >
+                  Crear Métricas
+                </Button>
               </Box>
             )}
           </CardContent>

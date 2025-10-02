@@ -549,9 +549,9 @@ const AdminDashboard = ({ onNavigate }) => {
                   <Box
                     key={project.id}
                     sx={{
-                      minWidth: recentProjects.length > 3 ? 'calc(33.333% - 6px)' : 'auto',
-                      flex: recentProjects.length > 3 ? '0 0 calc(33.333% - 6px)' : '1',
-                      maxWidth: recentProjects.length > 3 ? 'calc(33.333% - 6px)' : 'none'
+                      minWidth: recentProjects.length > 3 ? 'calc(33.333% - 6px)' : 'calc(33.333% - 6px)',
+                      flex: '0 0 calc(33.333% - 6px)',
+                      maxWidth: 'calc(33.333% - 6px)'
                     }}
                   >
                   <Card 
@@ -974,20 +974,21 @@ const AdminDashboard = ({ onNavigate }) => {
           Métricas Ambientales Avanzadas
         </Typography>
         
-        <Grid container spacing={3}>
-          <Grid item xs={12} md={6}>
+        {/* Layout 2x2 a 50/50 en desktop (ocupa todo el ancho) */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
+          <Box>
             <RealProjectImpactWidget projects={recentProjects} onNavigate={onNavigate} />
-          </Grid>
-          <Grid item xs={12} md={6}>
+          </Box>
+          <Box>
             <MetricsCategoryWidget projects={recentProjects} />
-          </Grid>
-          <Grid item xs={12} md={6}>
+          </Box>
+          <Box>
             <CarbonCalculatorWidget projects={recentProjects} />
-          </Grid>
-          <Grid item xs={12} md={6}>
+          </Box>
+          <Box>
             <SDGIndicatorsWidget projects={recentProjects} />
-          </Grid>
-        </Grid>
+          </Box>
+        </Box>
       </Box>
     </Box>
   );

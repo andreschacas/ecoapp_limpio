@@ -19,45 +19,7 @@ import eventBus from '../../utils/eventBus';
 
 const GREEN = '#2AAC26';
 
-// Datos de prueba para el diagrama de Gantt
-const projectTasks = [
-  { 
-    id: 1, 
-    name: "Instalación de Sensores", 
-    startDate: new Date(2025, 8, 1), 
-    endDate: new Date(2025, 8, 15), 
-    progress: 65,
-    status: 'En Progreso',
-    color: '#2196f3'
-  },
-  { 
-    id: 2, 
-    name: "Análisis de Emisiones CO2", 
-    startDate: new Date(2025, 8, 10), 
-    endDate: new Date(2025, 8, 25), 
-    progress: 30,
-    status: 'En Progreso',
-    color: '#ff9800'
-  },
-  { 
-    id: 3, 
-    name: "Configuración de Software", 
-    startDate: new Date(2025, 8, 5), 
-    endDate: new Date(2025, 8, 12), 
-    progress: 100,
-    status: 'Completado',
-    color: '#4caf50'
-  },
-  { 
-    id: 4, 
-    name: "Pruebas de Calibración", 
-    startDate: new Date(2025, 8, 20), 
-    endDate: new Date(2025, 8, 30), 
-    progress: 0,
-    status: 'Pendiente',
-    color: '#9e9e9e'
-  }
-];
+// Las tareas se obtienen del dataService
 
 const StaticGanttChart = ({ projectId, filterByRole = false, initialDate = null }) => {
   const { user } = useAuth();

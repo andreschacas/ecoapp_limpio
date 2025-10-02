@@ -4,22 +4,13 @@
 
 El sistema ECO ahora incluye un completo sistema de gestión de proyectos con tres roles principales: **Administrador**, **Coordinador** y **Participante**. Cada rol tiene vistas y permisos específicos.
 
-## Credenciales Demo
+## Credenciales de Acceso
 
 ### Administrador
-- **Email:** admin@eco.com
-- **Contraseña:** admin123
+- **Email:** admin@admin
+- **Contraseña:** 12345
 - **Permisos:** Acceso completo al sistema
-
-### Coordinador
-- **Email:** coordinator@eco.com
-- **Contraseña:** coord123
-- **Permisos:** Gestión de proyectos y tareas
-
-### Participante
-- **Email:** participant@eco.com
-- **Contraseña:** part123
-- **Permisos:** Visualización y actualización de tareas asignadas
+- **Nota:** Este es el único usuario disponible por defecto. Los demás usuarios deben ser creados por el administrador.
 
 ## Estructura de Roles
 

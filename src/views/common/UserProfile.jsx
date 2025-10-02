@@ -20,14 +20,22 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import FolderIcon from '@mui/icons-material/Folder';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
-import { Doughnut, Bar } from 'react-chartjs-2';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
+import DoneAllIcon from '@mui/icons-material/DoneAll';
+import TaskAltIcon from '@mui/icons-material/TaskAlt';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import PendingIcon from '@mui/icons-material/Pending';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import HistoryIcon from '@mui/icons-material/History';
+// Eliminado: gráficos no usados en esta versión
 import { motion } from 'framer-motion';
 import { useAuth } from '../../context/auth/AuthContext';
 import dataService from '../../utils/dataService';
 import cacheService from '../../utils/cacheService';
+import activityService from '../../utils/activityService';
 
-ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
+// (Registro de ChartJS removido junto con los gráficos)
 
 const GREEN = '#2AAC26';
 
@@ -38,6 +46,12 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
   const [userTasks, setUserTasks] = useState([]);
   const [userStats, setUserStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [taskFilter, setTaskFilter] = useState('all'); // all | pending | inProgress | completed
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [upcomingTasks, setUpcomingTasks] = useState([]);
+  const [userKpis, setUserKpis] = useState({ activeTasks: 0, activeProjects: 0, completedProjects: 0 });
+  const [projectsFilter, setProjectsFilter] = useState('all'); // all | inProgress | completed
+  const [lastLogin, setLastLogin] = useState(null);
 
   useEffect(() => {
     if (userId) {
@@ -62,17 +76,18 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
         cacheService.getTasks()
       ]);
 
-      // Filtrar proyectos según el rol del usuario
+      // Determinar rol del usuario (string) y filtrar proyectos según rol
       let projects = [];
-      if (userData.role === 'Coordinador') {
+      const roleName = userData.role || dataService.getById('roles', userData.role_id)?.name;
+      if (roleName === 'Coordinador') {
         projects = allProjects.filter(p => p.creator_id === userData.id);
-      } else if (userData.role === 'Participante') {
+      } else if (roleName === 'Participante') {
         const projectUsers = dataService.getAll('project_users');
         const userProjectIds = projectUsers
           .filter(pu => pu.user_id === userData.id)
           .map(pu => pu.project_id);
         projects = allProjects.filter(p => userProjectIds.includes(p.id));
-      } else if (userData.role === 'Administrador') {
+      } else if (roleName === 'Administrador') {
         projects = allProjects; // Admin puede ver todos
       }
 
@@ -87,6 +102,26 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
       // Calcular estadísticas
       const stats = calculateUserStats(userData, projects, tasks);
       setUserStats(stats);
+
+      // Actividad reciente del usuario (últimas 5 acciones)
+      const activities = activityService.getUserActivities(userData.id, 5);
+      setRecentActivities(activities);
+      setUpcomingTasks(getUpcomingTasks(tasks));
+
+      // KPIs de cabecera reales
+      const { inProgress, completed } = getProjectsBreakdown(projects);
+      setUserKpis({
+        activeTasks: tasks.filter(t => t.status !== 'Completada').length,
+        activeProjects: inProgress,
+        completedProjects: completed
+      });
+
+      // Última conexión (último USER_LOGIN)
+      const allActivities = activityService.getAllActivities();
+      const lastLoginActivity = allActivities
+        .filter(a => a.userId === userData.id && a.activityType === activityService.ACTIVITY_TYPES.USER_LOGIN)
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+      setLastLogin(lastLoginActivity ? activityService.getRelativeTime(lastLoginActivity.timestamp) : null);
 
     } catch (error) {
       console.error('Error loading user data:', error);
@@ -124,12 +159,56 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
   };
 
   const calculateMonthlyProductivity = (tasks) => {
-    const months = ['Nov', 'Dic', 'Ene', 'Feb', 'Mar', 'Abr'];
-    return months.map(month => ({
-      month,
-      completed: Math.floor(Math.random() * 10) + 2, // Datos simulados
-      total: Math.floor(Math.random() * 15) + 5
-    }));
+    // Últimos 6 meses desde el actual
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({ key: d.getFullYear() + '-' + (d.getMonth() + 1), label: d.toLocaleString('es-ES', { month: 'short' }) });
+    }
+
+    return months.map(({ key, label }) => {
+      const [year, month] = key.split('-').map(n => parseInt(n));
+      const completed = tasks.filter(t => (
+        (t.status === 'Completada') &&
+        isInYearMonth(t.updated_at || t.created_at, year, month)
+      )).length;
+
+      const total = tasks.filter(t => isInYearMonth(t.created_at, year, month)).length;
+
+      return { month: capitalize(label), completed, total };
+    });
+  };
+
+  const isInYearMonth = (dateStr, y, m) => {
+    if (!dateStr) return false;
+    const d = new Date(dateStr);
+    return d.getFullYear() === y && (d.getMonth() + 1) === m;
+  };
+
+  const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+  const getDaysInCompany = (joinDate) => {
+    if (!joinDate) return 0;
+    const start = new Date(joinDate);
+    const now = new Date();
+    const diffTime = now - start;
+    return Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+  };
+
+  const getProjectsBreakdown = (projects) => {
+    return {
+      inProgress: projects.filter(p => p.status === 'En progreso').length,
+      completed: projects.filter(p => p.status === 'Completado').length
+    };
+  };
+
+  const getUpcomingTasks = (tasks) => {
+    const now = new Date();
+    return tasks
+      .filter(t => t.due_date && new Date(t.due_date) >= now)
+      .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
+      .slice(0, 5);
   };
 
   const getLastActivity = (tasks) => {
@@ -194,6 +273,19 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
     }
   };
 
+  const getFilteredTasks = () => {
+    switch (taskFilter) {
+      case 'pending':
+        return userTasks.filter(t => t.status === 'Pendiente');
+      case 'inProgress':
+        return userTasks.filter(t => t.status === 'En progreso');
+      case 'completed':
+        return userTasks.filter(t => t.status === 'Completada');
+      default:
+        return userTasks;
+    }
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'Completado':
@@ -230,9 +322,9 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <Box sx={{ p: 3, fontFamily: 'Poppins, sans-serif' }}>
+      <Box sx={{ px: 0, py: 3, fontFamily: 'Poppins, sans-serif' }}>
         {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 4, maxWidth: '100%' }}>
           <IconButton 
             onClick={onBack}
             sx={{ mr: 2 }}
@@ -244,295 +336,161 @@ const UserProfile = ({ userId, onBack, onNavigate }) => {
           </Typography>
         </Box>
 
-        <Grid container spacing={3}>
-          {/* Información Personal */}
-          <Grid item xs={12} md={4}>
-            <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', mb: 3 }}>
-              <CardContent sx={{ textAlign: 'center' }}>
-                <Avatar 
-                  src={user.avatar} 
-                  alt={user.name}
-                  sx={{ 
-                    width: 120, 
-                    height: 120, 
-                    mx: 'auto', 
-                    mb: 2,
-                    border: `4px solid ${GREEN}20`
-                  }}
-                />
-                <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontFamily: 'Poppins, sans-serif' }}>
-                  {user.name}
-                </Typography>
-                <Chip
-                  label={user.role}
-                  sx={{
-                    bgcolor: `${getRoleBadgeColor(user.role)}20`,
-                    color: getRoleBadgeColor(user.role),
-                    fontFamily: 'Poppins, sans-serif',
-                    fontWeight: 600,
-                    mb: 2
-                  }}
-                />
-                
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1 }}>
-                  <EmailIcon sx={{ fontSize: 16, color: '#666' }} />
-                  <Typography variant="body2" sx={{ color: '#666' }}>
-                    {user.email}
-                  </Typography>
-                </Box>
-                
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 2 }}>
-                  <CalendarTodayIcon sx={{ fontSize: 16, color: '#666' }} />
-                  <Typography variant="body2" sx={{ color: '#666' }}>
-                    Miembro desde {new Date(userStats?.joinDate).toLocaleDateString('es-ES')}
-                  </Typography>
-                </Box>
+        {/* Bloque de cabecera - ocupa 100% del ancho (contenedor responsive amplio) */}
+        <Grid container spacing={0} alignItems="stretch" sx={{ mb: 2 }}>
+          <Grid item xs={12}>
+            <Card sx={{ borderRadius: 3, boxShadow: '0 8px 24px rgba(0,0,0,0.06)', width: '100%' }}>
+              <CardContent sx={{ p: 2.5, width: '100%' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+                  <Avatar src={user.avatar} alt={user.name} sx={{ width: 84, height: 84, border: `4px solid ${GREEN}20` }} />
+                  <Box sx={{ minWidth: 220 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1 }}>
+                      {user.name}
+                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+                      <Chip label={user.role} size="small" sx={{ bgcolor: `${getRoleBadgeColor(user.role)}20`, color: getRoleBadgeColor(user.role), fontWeight: 600 }} />
+                      <Typography variant="caption" sx={{ color: '#666' }}>Miembro desde {new Date(userStats?.joinDate).toLocaleDateString('es-ES')}</Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+                      <EmailIcon sx={{ fontSize: 16, color: '#666' }} />
+                      <Typography variant="caption" sx={{ color: '#666' }}>{user.email}</Typography>
+                    </Box>
+                    <Typography variant="caption" sx={{ color: '#999', display: 'block', mt: 0.5 }}>
+                      Última conexión: {lastLogin || 'N/D'} · Última actividad: {userStats?.lastActivity}
+                    </Typography>
+                  </Box>
 
-                <Typography variant="caption" sx={{ color: '#999' }}>
-                  Última actividad: {userStats?.lastActivity}
-                </Typography>
+                  {/* Indicadores rápidos funcionales */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                    <Button onClick={() => setProjectsFilter('all')} sx={{ p: 0, minWidth: 0 }}>
+                      <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: '#f7fdf7', minWidth: 160, textAlign: 'center' }}>
+                        <Typography variant="overline" sx={{ color: '#607d8b' }}>Tareas activas</Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: GREEN }}>{userKpis.activeTasks}</Typography>
+                      </Box>
+                    </Button>
+                    <Button onClick={() => setProjectsFilter('inProgress')} sx={{ p: 0, minWidth: 0 }}>
+                      <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: '#f6f9ff', minWidth: 160, textAlign: 'center' }}>
+                        <Typography variant="overline" sx={{ color: '#607d8b' }}>Proyectos activos</Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#2196f3' }}>{userKpis.activeProjects}</Typography>
+                      </Box>
+                    </Button>
+                    <Button onClick={() => setProjectsFilter('completed')} sx={{ p: 0, minWidth: 0 }}>
+                      <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: '#fff8e1', minWidth: 160, textAlign: 'center' }}>
+                        <Typography variant="overline" sx={{ color: '#8d6e63' }}>Completados</Typography>
+                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#ff9800' }}>{userKpis.completedProjects}</Typography>
+                      </Box>
+                    </Button>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
+          </Grid>
+        </Grid>
 
-            {/* Estadísticas Rápidas */}
-            <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
-              <CardContent>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
-                  Estadísticas
-                </Typography>
-                
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                  <Box sx={{ textAlign: 'center' }}>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: GREEN, fontFamily: 'Poppins, sans-serif' }}>
+        {/* Bloque inferior: expandimos columnas para usar el ancho disponible */}
+        <Grid container spacing={2} alignItems="stretch" sx={{ maxWidth: '100%' }}>
+          {/* KPIs / Estadísticas */}
+          <Grid item xs={12} md={4} lg={4}>
+            <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', height: '100%' }}>
+              <CardContent sx={{ p: 2, minHeight: 260 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Estadísticas</Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+                  <Box sx={{ textAlign: 'center', p: 1, bgcolor: '#f7fdf7', borderRadius: 2 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 700, color: GREEN }}>
                       {userStats?.totalProjects || 0}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#666' }}>
-                      Proyectos
-                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#666' }}>Proyectos</Typography>
                   </Box>
-                  <Box sx={{ textAlign: 'center' }}>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: '#2196f3', fontFamily: 'Poppins, sans-serif' }}>
+                  <Box sx={{ textAlign: 'center', p: 1, bgcolor: '#f6f9ff', borderRadius: 2 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 700, color: '#2196f3' }}>
                       {userStats?.totalTasks || 0}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#666' }}>
-                      Tareas
-                    </Typography>
+                    <Typography variant="caption" sx={{ color: '#666' }}>Tareas</Typography>
                   </Box>
                 </Box>
-
-                <Box sx={{ mb: 2 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      Tasa de Completación
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: GREEN, fontWeight: 600 }}>
-                      {userStats?.completionRate || 0}%
-                    </Typography>
+                <Box sx={{ mt: 1.5 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                    <Typography variant="caption" sx={{ color: '#666' }}>Completado</Typography>
+                    <Typography variant="caption" sx={{ color: GREEN, fontWeight: 700 }}>{userStats?.completionRate || 0}%</Typography>
                   </Box>
-                  <LinearProgress
-                    variant="determinate"
-                    value={userStats?.completionRate || 0}
-                    sx={{
-                      height: 8,
-                      borderRadius: 4,
-                      bgcolor: '#e0e0e0',
-                      '& .MuiLinearProgress-bar': {
-                        bgcolor: GREEN,
-                        borderRadius: 4
-                      }
-                    }}
-                  />
+                  <LinearProgress variant="determinate" value={userStats?.completionRate || 0} sx={{ height: 6, borderRadius: 4, bgcolor: '#eceff1', '& .MuiLinearProgress-bar': { bgcolor: GREEN } }} />
                 </Box>
               </CardContent>
             </Card>
           </Grid>
 
-          {/* Gráficos y Actividad */}
-          <Grid item xs={12} md={8}>
-            <Grid container spacing={3}>
-              {/* Distribución de Tareas */}
-              <Grid item xs={12} md={6}>
-                <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', height: 300 }}>
-                  <CardContent>
-                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
-                      Distribución de Tareas
-                    </Typography>
-                    {userStats?.totalTasks > 0 ? (
-                      <Box sx={{ height: 200 }}>
-                        <Doughnut 
-                          data={getTasksChartData()} 
-                          options={{
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                              legend: {
-                                position: 'bottom',
-                                labels: { font: { family: 'Poppins' } }
-                              }
+          {/* Proyectos actuales (filtrables) */}
+          <Grid item xs={12} md={4} lg={4}>
+            <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', height: '100%' }}>
+              <CardContent sx={{ p: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Proyectos ({userProjects.length})</Typography>
+                  <TrendingUpIcon sx={{ color: GREEN }} />
+                </Box>
+                {userProjects.length > 0 ? (
+                  <List sx={{ maxHeight: 300, overflow: 'auto', pt: 0 }}>
+                    {userProjects
+                      .filter(p => projectsFilter === 'all' ? true : projectsFilter === 'inProgress' ? p.status === 'En progreso' : p.status === 'Completado')
+                      .slice(0, 8)
+                      .map((project, index) => (
+                      <React.Fragment key={project.id}>
+                        <ListItem sx={{ px: 0, py: 0.5, cursor: 'pointer', '&:hover': { bgcolor: '#f7f7f7' } }} onClick={() => onNavigate('project-detail', { projectId: project.id })}>
+                          <ListItemIcon><FolderIcon sx={{ color: GREEN }} /></ListItemIcon>
+                          <ListItemText
+                            primaryTypographyProps={{ noWrap: true }}
+                            primary={project.name}
+                            secondary={
+                              <Chip label={project.status} size="small" sx={{ bgcolor: `${getStatusColor(project.status)}20`, color: getStatusColor(project.status), fontSize: '10px', height: 18 }} />
                             }
-                          }} 
-                        />
-                      </Box>
-                    ) : (
-                      <Box sx={{ textAlign: 'center', py: 4 }}>
-                        <AssignmentIcon sx={{ fontSize: 48, color: '#ccc', mb: 1 }} />
-                        <Typography variant="body2" sx={{ color: '#666' }}>
-                          No hay tareas asignadas
-                        </Typography>
-                      </Box>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Productividad Mensual */}
-              <Grid item xs={12} md={6}>
-                <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', height: 300 }}>
-                  <CardContent>
-                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
-                      Productividad (6 meses)
-                    </Typography>
-                    <Box sx={{ height: 200 }}>
-                      <Bar 
-                        data={getProductivityChartData()} 
-                        options={{
-                          responsive: true,
-                          maintainAspectRatio: false,
-                          plugins: {
-                            legend: {
-                              position: 'top',
-                              labels: { font: { family: 'Poppins' } }
-                            }
-                          },
-                          scales: {
-                            y: { beginAtZero: true }
-                          }
-                        }} 
-                      />
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Proyectos del Usuario */}
-              <Grid item xs={12} md={6}>
-                <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                      <Typography variant="h6" sx={{ fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
-                        Proyectos ({userProjects.length})
-                      </Typography>
-                      <TrendingUpIcon sx={{ color: GREEN }} />
-                    </Box>
-                    
-                    {userProjects.length > 0 ? (
-                      <List sx={{ maxHeight: 250, overflow: 'auto' }}>
-                        {userProjects.slice(0, 5).map((project, index) => (
-                          <React.Fragment key={project.id}>
-                            <ListItem 
-                              sx={{ 
-                                px: 0, 
-                                cursor: 'pointer',
-                                '&:hover': { bgcolor: '#f5f5f5' }
-                              }}
-                              onClick={() => onNavigate('project-detail', { projectId: project.id })}
-                            >
-                              <ListItemIcon>
-                                <FolderIcon sx={{ color: GREEN }} />
-                              </ListItemIcon>
-                              <ListItemText
-                                primary={project.name}
-                                secondary={
-                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                                    <Chip
-                                      label={project.status}
-                                      size="small"
-                                      sx={{
-                                        bgcolor: `${getStatusColor(project.status)}20`,
-                                        color: getStatusColor(project.status),
-                                        fontSize: '10px',
-                                        height: 18
-                                      }}
-                                    />
-                                    <Typography variant="caption" sx={{ color: '#666' }}>
-                                      {new Date(project.created_at).toLocaleDateString('es-ES')}
-                                    </Typography>
-                                  </Box>
-                                }
-                              />
-                            </ListItem>
-                            {index < Math.min(userProjects.length - 1, 4) && <Divider />}
-                          </React.Fragment>
-                        ))}
-                      </List>
-                    ) : (
-                      <Box sx={{ textAlign: 'center', py: 4 }}>
-                        <FolderIcon sx={{ fontSize: 48, color: '#ccc', mb: 1 }} />
-                        <Typography variant="body2" sx={{ color: '#666' }}>
-                          No participa en proyectos
-                        </Typography>
-                      </Box>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-
-              {/* Tareas Recientes */}
-              <Grid item xs={12} md={6}>
-                <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
-                  <CardContent>
-                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontFamily: 'Poppins, sans-serif' }}>
-                      Tareas Recientes ({userTasks.length})
-                    </Typography>
-                    
-                    {userTasks.length > 0 ? (
-                      <List sx={{ maxHeight: 250, overflow: 'auto' }}>
-                        {userTasks.slice(0, 5).map((task, index) => (
-                          <React.Fragment key={task.id}>
-                            <ListItem sx={{ px: 0 }}>
-                              <ListItemIcon>
-                                <AssignmentIcon sx={{ color: getStatusColor(task.status) }} />
-                              </ListItemIcon>
-                              <ListItemText
-                                primary={task.title}
-                                secondary={
-                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
-                                    <Chip
-                                      label={task.status}
-                                      size="small"
-                                      sx={{
-                                        bgcolor: `${getStatusColor(task.status)}20`,
-                                        color: getStatusColor(task.status),
-                                        fontSize: '10px',
-                                        height: 18
-                                      }}
-                                    />
-                                    {task.due_date && (
-                                      <Typography variant="caption" sx={{ color: '#666' }}>
-                                        Vence: {new Date(task.due_date).toLocaleDateString('es-ES')}
-                                      </Typography>
-                                    )}
-                                  </Box>
-                                }
-                              />
-                            </ListItem>
-                            {index < Math.min(userTasks.length - 1, 4) && <Divider />}
-                          </React.Fragment>
-                        ))}
-                      </List>
-                    ) : (
-                      <Box sx={{ textAlign: 'center', py: 4 }}>
-                        <AssignmentIcon sx={{ fontSize: 48, color: '#ccc', mb: 1 }} />
-                        <Typography variant="body2" sx={{ color: '#666' }}>
-                          No hay tareas asignadas
-                        </Typography>
-                      </Box>
-                    )}
-                  </CardContent>
-                </Card>
-              </Grid>
-            </Grid>
+                          />
+                        </ListItem>
+                        {index < Math.min(userProjects.length - 1, 7) && <Divider />}
+                      </React.Fragment>
+                    ))}
+                  </List>
+                ) : (
+                  <Box sx={{ textAlign: 'center', py: 4 }}>
+                    <FolderIcon sx={{ fontSize: 40, color: '#ccc', mb: 1 }} />
+                    <Typography variant="caption" sx={{ color: '#666' }}>Sin proyectos</Typography>
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
           </Grid>
+
+          {/* Actividad reciente */}
+          <Grid item xs={12} md={4} lg={4}>
+            <Card sx={{ borderRadius: 3, boxShadow: '0 4px 12px rgba(0,0,0,0.08)', height: '100%' }}>
+              <CardContent sx={{ p: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Actividad Reciente</Typography>
+                  <HistoryIcon sx={{ color: GREEN }} />
+                </Box>
+                {recentActivities.length > 0 ? (
+                  <List sx={{ maxHeight: 300, overflow: 'auto', pt: 0 }}>
+                    {recentActivities.map((a, index) => (
+                      <React.Fragment key={a.id}>
+                        <ListItem sx={{ px: 0, py: 0.5 }}>
+                          <ListItemText
+                            primaryTypographyProps={{ noWrap: true }}
+                            primary={activityService.getActivityDescription(a)}
+                            secondary={activityService.getRelativeTime(a.timestamp)}
+                          />
+                        </ListItem>
+                        {index < recentActivities.length - 1 && <Divider />}
+                      </React.Fragment>
+                    ))}
+                  </List>
+                ) : (
+                  <Box sx={{ textAlign: 'center', py: 4 }}>
+                    <Typography variant="caption" sx={{ color: '#666' }}>Sin actividad reciente</Typography>
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Widgets removidos: Agenda Próxima, Distribución de Tareas, Productividad */}
         </Grid>
       </Box>
     </motion.div>

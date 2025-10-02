@@ -28,74 +28,7 @@ import NotificationModal from '../notifications/NotificationModal';
 
 const GREEN = '#2AAC26';
 
-// Notificaciones de ejemplo
-const sampleNotifications = [
-  {
-    id: 1,
-    title: 'Nueva tarea asignada',
-    message: 'Se te ha asignado la tarea "Revisar diseños de la app" en el proyecto Solar',
-    type: 'task',
-    priority: 'high',
-    timestamp: '2024-01-15T10:30:00',
-    read: false,
-    user: {
-      name: 'Ana García',
-      avatar: 'https://i.pravatar.cc/150?img=1'
-    }
-  },
-  {
-    id: 2,
-    title: 'Reunión programada',
-    message: 'Reunión de seguimiento del proyecto Solar mañana a las 10:00 AM',
-    type: 'meeting',
-    priority: 'medium',
-    timestamp: '2024-01-15T09:15:00',
-    read: false,
-    user: {
-      name: 'Carlos Rodríguez',
-      avatar: 'https://i.pravatar.cc/150?img=2'
-    }
-  },
-  {
-    id: 3,
-    title: 'Proyecto completado',
-    message: 'El proyecto "Eficiencia Energética" ha sido marcado como completado',
-    type: 'success',
-    priority: 'low',
-    timestamp: '2024-01-15T08:45:00',
-    read: true,
-    user: {
-      name: 'Sistema',
-      avatar: null
-    }
-  },
-  {
-    id: 4,
-    title: 'Recordatorio de entrega',
-    message: 'La entrega del informe de sostenibilidad vence en 2 días',
-    type: 'warning',
-    priority: 'high',
-    timestamp: '2024-01-14T16:20:00',
-    read: true,
-    user: {
-      name: 'Laura Fernández',
-      avatar: 'https://i.pravatar.cc/150?img=5'
-    }
-  },
-  {
-    id: 5,
-    title: 'Nuevo comentario',
-    message: 'María López ha comentado en la tarea "Diseñar logo"',
-    type: 'info',
-    priority: 'low',
-    timestamp: '2024-01-14T14:30:00',
-    read: true,
-    user: {
-      name: 'María López',
-      avatar: 'https://i.pravatar.cc/150?img=3'
-    }
-  }
-];
+// Las notificaciones se obtienen del servicio de notificaciones
 
 const getNotificationIcon = (type) => {
   switch (type) {

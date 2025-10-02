@@ -118,13 +118,23 @@ const SettingsView = () => {
   return (
     <Box sx={{ p: 3, fontFamily: 'Poppins, sans-serif' }}>
       {/* Header */}
-      <Typography variant="h4" sx={{ fontWeight: 700, mb: 3, fontFamily: 'Poppins, sans-serif' }}>
-        Configuración
-      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700, fontFamily: 'Poppins, sans-serif' }}>
+          Configuración
+        </Typography>
+        <Button
+          variant="contained"
+          startIcon={<SaveIcon />}
+          onClick={handleSaveProfile}
+          sx={{ bgcolor: GREEN, textTransform: 'none', '&:hover': { bgcolor: '#1f9a1f' } }}
+        >
+          Guardar todo
+        </Button>
+      </Box>
 
       <Grid container spacing={3}>
         {/* Profile Settings */}
-        <Grid item xs={12} md={6}>
+        <Grid item xs={12} md={7}>
           <Card sx={{ borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
@@ -240,23 +250,25 @@ const SettingsView = () => {
                 </Grid>
               </Grid>
 
-              <Button
-                variant="contained"
-                startIcon={<SaveIcon />}
-                    onClick={handleSaveProfile}
-                sx={{
-                  bgcolor: GREEN,
-                  color: '#fff',
-                  textTransform: 'none',
-                  fontWeight: 600,
-                  borderRadius: 2,
-                  px: 3,
-                  fontFamily: 'Poppins, sans-serif',
-                  '&:hover': { bgcolor: '#1f9a1f' }
-                }}
-              >
-                Guardar Cambios
-              </Button>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <Button
+                  variant="contained"
+                  startIcon={<SaveIcon />}
+                  onClick={handleSaveProfile}
+                  sx={{
+                    bgcolor: GREEN,
+                    color: '#fff',
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    px: 3,
+                    fontFamily: 'Poppins, sans-serif',
+                    '&:hover': { bgcolor: '#1f9a1f' }
+                  }}
+                >
+                  Guardar Cambios
+                </Button>
+              </Box>
                 </>
               )}
 
@@ -272,8 +284,33 @@ const SettingsView = () => {
           </Card>
         </Grid>
 
-
+        {/* Panel de vista previa */}
+        <Grid item xs={12} md={5}>
+          <Card sx={{ borderRadius: 3, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', height: '100%' }}>
+            <CardContent sx={{ p: 3 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, fontFamily: 'Poppins, sans-serif' }}>
+                Vista previa
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                <Avatar src={profileData.avatar || `https://i.pravatar.cc/150?img=${user?.id || 5}` } sx={{ width: 56, height: 56 }} />
+                <Box>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{profileData.name || 'Nombre y Apellido'}</Typography>
+                  <Typography variant="caption" sx={{ color: '#666' }}>{profileData.email || 'email@ejemplo.com'}</Typography>
+                </Box>
+              </Box>
+              <Typography variant="body2" sx={{ color: '#666', mb: 1 }}>
+                {profileData.bio || 'Tu biografía aparecerá aquí.'}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {profileData.location && <Chip label={profileData.location} size="small" />}
+                {profileData.department && <Chip label={profileData.department} size="small" />}
+                {profileData.phone && <Chip label={profileData.phone} size="small" />}
+              </Box>
+            </CardContent>
+          </Card>
         </Grid>
+
+      </Grid>
 
       {/* Snackbar */}
       <Snackbar

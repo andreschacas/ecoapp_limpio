@@ -62,6 +62,56 @@ body {
   font-weight: 500;
 }
 
+/* Eliminar outline negro de todos los botones y elementos interactivos */
+.MuiButton-root:focus,
+.MuiButton-root:focus-visible,
+.MuiButton-root:active,
+.MuiIconButton-root:focus,
+.MuiIconButton-root:focus-visible,
+.MuiIconButton-root:active,
+.MuiListItemButton-root:focus,
+.MuiListItemButton-root:focus-visible,
+.MuiListItemButton-root:active,
+.MuiChip-root:focus,
+.MuiChip-root:focus-visible,
+.MuiChip-root:active,
+.MuiFab-root:focus,
+.MuiFab-root:focus-visible,
+.MuiFab-root:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Eliminar outline de elementos HTML nativos */
+button:focus,
+button:focus-visible,
+button:active,
+input:focus,
+input:focus-visible,
+input:active,
+select:focus,
+select:focus-visible,
+select:active,
+textarea:focus,
+textarea:focus-visible,
+textarea:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Eliminar outline de todos los elementos clickeables */
+*:focus,
+*:focus-visible,
+*:active {
+  outline: none !important;
+}
+
+/* Mantener accesibilidad con focus visible solo para navegación por teclado */
+*:focus-visible:not(:hover) {
+  outline: 2px solid #2AAC26 !important;
+  outline-offset: 2px !important;
+}
+
 .MuiListItemButton-root.Mui-selected {
   background: #e6f4ea !important;
   color: #219653 !important;
@@ -99,10 +149,7 @@ button {
 button:hover {
   border-color: #646cff;
 }
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
+/* Regla eliminada para evitar outline negro */
 
 @media (prefers-color-scheme: light) {
   :root {

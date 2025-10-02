@@ -247,23 +247,6 @@ const CalendarDialog = ({ open, onClose }) => {
                 </Box>
               )}
 
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<span style={{ fontWeight: 'bold' }}>+</span>}
-                sx={{
-                  mt: 2,
-                  borderColor: GREEN,
-                  color: GREEN,
-                  fontFamily: 'Poppins, sans-serif',
-                  '&:hover': {
-                    borderColor: '#1f9a1f',
-                    bgcolor: '#e8f5e9'
-                  }
-                }}
-              >
-                Agregar Evento
-              </Button>
             </Paper>
           </Grid>
         </Grid>
